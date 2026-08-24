@@ -129,10 +129,10 @@ convenience.
 
 ## Prerequisites
 
-ytils is written in Go. **Required: Go 1.26+.**
+ytils is written in Go. **Required: Go 1.27+.**
 
 ```bash
-go version   # expect: go version go1.26.x ...
+go version   # expect: go version go1.27.x ...
 ```
 
 | Platform | Install |
@@ -291,7 +291,7 @@ commands:
    `.\skill\setup.ps1`). The script builds into the fixed path and prints the
    absolute binary path on its last line.
 3. **Remember the path** in Agent/Skill memory for future sessions. If Go is
-   missing or older than 1.26, stop and explain how to install it (see
+   missing or older than 1.27, stop and explain how to install it (see
    Prerequisites), then wait.
 4. **Pick the command** — `transcript` for subtitles/captions, `comments` for
    comment/reply scraping.
@@ -358,4 +358,4 @@ These read a project rules/instructions file (`.cursorrules`,
 `CONVENTIONS.md`, `AGENTS.md`, `CLAUDE.md`, …). Add a one-line reference to
 `skill/SKILL.md`, or paste the **Commands** + **Agent checklist** sections
 into that file. The build and usage commands are plain shell and work in any
-environment with Go 1.26+.
+environment with Go 1.27+.

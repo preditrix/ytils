@@ -70,7 +70,7 @@ if ! command -v go &>/dev/null; then
   exit 1
 fi
 
-# Portable version parse: "go version go1.26.1 ..." -> "1.26"
+# Portable version parse: "go version go1.27.0 ..." -> "1.27"
 GO_VERSION=$(go version | awk '{print $3}' | sed 's/^go//' | cut -d. -f1,2)
 MAJOR=$(echo "$GO_VERSION" | cut -d. -f1)
 MINOR=$(echo "$GO_VERSION" | cut -d. -f2)

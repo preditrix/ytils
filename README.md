@@ -45,7 +45,7 @@ Both are built on a single shared YouTube-access core.
 
 ## Requirements
 
-- Go **1.26+**
+- Go **1.27+**
 - Network access to `youtube.com`
 
 No API key is required. The tools talk to YouTube's internal *InnerTube* endpoints,
