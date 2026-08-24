@@ -5,10 +5,12 @@ import (
 	"encoding/json"
 	"errors"
 	"flag"
+	"fmt"
 	"io"
 	"os"
 	"strings"
 
+	"ytils/internal/storage"
 	"ytils/internal/transcript"
 	"ytils/internal/youtube"
 )
@@ -20,7 +22,7 @@ func runTranscript(args []string) error {
 	preserve := fs.Bool("preserve-formatting", false, "keep basic HTML formatting tags")
 	list := fs.Bool("list", false, "print available tracks as JSON and exit")
 	jsonl := fs.Bool("jsonl", false, "emit one snippet per line (JSONL) instead of a single JSON object")
-	out := fs.String("o", "", "output file (defaults to stdout)")
+	out := fs.String("o", "", "output file (default: auto-saved under ~/.ytils/data)")
 	fs.Parse(args)
 
 	if fs.NArg() < 1 {
@@ -29,6 +31,15 @@ func runTranscript(args []string) error {
 	videoID, ok := youtube.ParseVideoID(fs.Arg(0))
 	if !ok {
 		return youtube.NewError(youtube.ErrInvalidVideoID, fs.Arg(0), "")
+	}
+
+	ext := "json"
+	if *jsonl {
+		ext = "jsonl"
+	}
+	path, auto, err := storage.ResolvePath(*out, videoID, "transcript", ext)
+	if err != nil {
+		return err
 	}
 
 	ctx := context.Background()
@@ -40,42 +51,49 @@ func runTranscript(args []string) error {
 		return err
 	}
 
-	w, closeFn, err := openOutput(*out)
+	w, closeFn, err := openOutput(path)
 	if err != nil {
 		return err
 	}
 	defer closeFn()
 
 	if *list {
-		return writeJSON(w, buildListing(tl), true)
-	}
-
-	track, err := tl.Find(splitCSV(*langs))
-	if err != nil {
-		return err
-	}
-	if *translate != "" {
-		track, err = track.Translate(*translate)
+		if err := writeJSON(w, buildListing(tl), true); err != nil {
+			return err
+		}
+	} else {
+		track, err := tl.Find(splitCSV(*langs))
 		if err != nil {
+			return err
+		}
+		if *translate != "" {
+			track, err = track.Translate(*translate)
+			if err != nil {
+				return err
+			}
+		}
+
+		fetched, err := track.Fetch(ctx, *preserve)
+		if err != nil {
+			return err
+		}
+
+		if *jsonl {
+			enc := newEncoder(w)
+			for _, s := range fetched.Snippets {
+				if err := enc.Encode(s); err != nil {
+					return err
+				}
+			}
+		} else if err := writeJSON(w, fetched, true); err != nil {
 			return err
 		}
 	}
 
-	fetched, err := track.Fetch(ctx, *preserve)
-	if err != nil {
-		return err
+	if auto {
+		fmt.Println(path)
 	}
-
-	if *jsonl {
-		enc := newEncoder(w)
-		for _, s := range fetched.Snippets {
-			if err := enc.Encode(s); err != nil {
-				return err
-			}
-		}
-		return nil
-	}
-	return writeJSON(w, fetched, true)
+	return nil
 }
 
 // --- track listing output ---

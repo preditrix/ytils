@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"ytils/internal/comments"
+	"ytils/internal/storage"
 	"ytils/internal/youtube"
 )
 
@@ -17,7 +18,7 @@ func runComments(args []string) error {
 	lang := fs.String("lang", "", "language code for hl (e.g. en, ru)")
 	limit := fs.Int("limit", 0, "stop after N comments (0 = all)")
 	sleep := fs.Float64("sleep", 0, "seconds to wait between continuation pages")
-	out := fs.String("o", "", "output file (defaults to stdout)")
+	out := fs.String("o", "", "output file (default: auto-saved under ~/.ytils/data)")
 	concurrency := fs.Int("concurrency", defaultConcurrency,
 		"reply subtrees to fetch in parallel (1 = strictly sequential, max 2)")
 	full := fs.Bool("full", false,
@@ -37,7 +38,12 @@ func runComments(args []string) error {
 		return err
 	}
 
-	w, closeFn, err := openOutput(*out)
+	path, auto, err := storage.ResolvePath(*out, videoID, "comments", "jsonl")
+	if err != nil {
+		return err
+	}
+
+	w, closeFn, err := openOutput(path)
 	if err != nil {
 		return err
 	}
@@ -53,12 +59,19 @@ func runComments(args []string) error {
 		Concurrency: clampConcurrency(*concurrency),
 	}
 	// Comments are streamed one JSON object per line (JSONL).
-	return dl.Download(context.Background(), videoID, opts, func(c comments.Comment) error {
+	if err := dl.Download(context.Background(), videoID, opts, func(c comments.Comment) error {
 		if *full {
 			return enc.Encode(c)
 		}
 		return enc.Encode(buildCommentView(c))
-	})
+	}); err != nil {
+		return err
+	}
+
+	if auto {
+		fmt.Println(path)
+	}
+	return nil
 }
 
 // commentView is the default JSONL shape: the avatar photo is dropped entirely,

@@ -117,6 +117,9 @@ internal/comments/       FEATURE — comments
                          (errgroup-based worker pool), response parsing, emitter
   timeparse.go           relative English time ("2 days ago") → Unix timestamp
   types.go               Comment, Options, sort constants
+
+internal/storage/        SUPPORT — default output location, used only by cmd/
+  storage.go             DataDir/Filename/ResolvePath: ~/.ytils/data path when -o is absent
 ```
 
 ---
@@ -513,8 +516,8 @@ Everything is hermetic — **no test touches the network.**
 | Full comment walk | `stubFetcher` in `internal/comments/downloader_test.go` answers continuation requests from canned responses keyed by token, with optional per-token delays and statuses to force interleaving and failures. |
 
 Approximate coverage: `internal/transcript` 98%, `internal/youtube` 92%,
-`internal/comments` 91%, `cmd` 24% (pure helpers and JSON contracts; the
-command entry points are flag parsing plus network).
+`internal/comments` 92%, `internal/storage` 82%, `cmd` 19% (pure helpers and
+JSON contracts; the command entry points are flag parsing plus network).
 
 Comment-walk fixtures are built by small helpers (`pageJSON`, `replyPageJSON`,
 `threadJSON`, `payloadJSON`, `initialDataJSON`) that mirror the real InnerTube
@@ -536,6 +539,7 @@ not cross newlines.
 | Track discovery or language priority | `internal/transcript/list.go` |
 | Subtitle download and parsing | `internal/transcript/transcript.go`, `parser.go` |
 | Flags, output shape, concurrency clamping | `cmd/` |
+| Default (no `-o`) save location, filename pattern | `internal/storage/storage.go` (`ResolvePath`, `DataDir`, `Filename`) |
 | Agent-facing install/usage docs | `skill/SKILL.md` |
 
 When adding, renaming, or changing the default of a flag, update **both**

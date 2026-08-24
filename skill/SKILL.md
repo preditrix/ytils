@@ -168,7 +168,7 @@ https://m.youtube.com/watch?v=dQw4w9WgXcQ&t=42s
 | `-preserve-formatting`  | `false`  | Keep basic HTML formatting tags (`b`, `i`, `em`, …) in the text.     |
 | `-list`                 | `false`  | Print available tracks as JSON and exit (do not fetch content).      |
 | `-jsonl`                | `false`  | Emit one snippet per line (JSONL) instead of a single JSON object.   |
-| `-o`                    | *stdout* | Write output to a file.                                              |
+| `-o`                    | *auto*   | Write to this file instead of auto-saving under `~/.ytils/data` (see below). |
 
 `-lang` is a **priority list**: `-lang ru,en` tries Russian first, then
 English. Manually created tracks are always preferred over auto-generated ones
@@ -182,12 +182,32 @@ for the same language code.
 | `-lang`         | —        | Language code for the `hl` parameter (e.g. `en`, `ru`).               |
 | `-limit`        | `0`      | Stop after N comments (`0` = unlimited).                             |
 | `-sleep`        | `0`      | Seconds to wait between continuation pages (politeness).             |
-| `-o`            | *stdout* | Write output to a file.                                              |
+| `-o`            | *auto*   | Write to this file instead of auto-saving under `~/.ytils/data` (see below). |
 | `-concurrency`  | `2`      | Reply subtrees to fetch in parallel (`1` = strictly sequential, max `2`). |
 | `-full`         | `false`  | Include every field on every line (adds `photo`, and always-present `votes`/`replies`/`heart`/`reply`). |
 
 Comments are always emitted as **JSONL** (one comment object per line), and
 `-limit` counts replies too (see [README.md](../README.md#comments) for why).
+
+---
+
+## Default output location (no `-o`)
+
+Without `-o`, both commands **do not print the result to stdout** — they save
+it to a file and print only that file's absolute path:
+
+```
+~/.ytils/data/<videoID>-transcript-<YYYYMMDD>-<HHMM>.json    (.jsonl with -jsonl)
+~/.ytils/data/<videoID>-comments-<YYYYMMDD>-<HHMM>.jsonl
+```
+
+(`%USERPROFILE%\.ytils\data\...` on Windows — same `.ytils` home used for the
+binary, a sibling of `bin/`.) The directory is flat and created on demand.
+
+**If you need the content in-context**, read the printed path after the
+command exits — do not expect the data on stdout. Pass `-o <path>` only when
+you want a specific file location instead (then nothing is printed, same as
+before this default existed).
 
 ---
 
@@ -280,6 +300,9 @@ commands:
 6. **On `ip_blocked`/`request_blocked`** — stop retrying immediately; report
    the block to the user and suggest waiting or using `-sleep` on the next
    attempt.
+7. **Reading the result** — unless you passed `-o`, the command's stdout is
+   just the absolute path of the saved file (under `~/.ytils/data`), not the
+   data itself. Read that file if you need the content in-context.
 
 ---
 

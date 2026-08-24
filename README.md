@@ -29,6 +29,7 @@ Both are built on a single shared YouTube-access core.
 - [Usage](#usage)
   - [`transcript`](#transcript)
   - [`comments`](#comments)
+- [Default output location](#default-output-location)
 - [Output formats](#output-formats)
 - [Architecture](#architecture)
   - [Package layout](#package-layout)
@@ -129,7 +130,7 @@ ytils transcript <id|url> [flags]
 | `-preserve-formatting`  | `false`  | Keep basic HTML formatting tags (`b`, `i`, `em`, …) in the text.     |
 | `-list`                 | `false`  | Print available tracks as JSON and exit (do not fetch content).      |
 | `-jsonl`                | `false`  | Emit one snippet per line (JSONL) instead of a single JSON object.   |
-| `-o`                    | *stdout* | Write output to a file.                                              |
+| `-o`                    | *auto*   | Write output to this file instead of auto-saving (see [Default output location](#default-output-location)). |
 
 `-lang` is a **priority list**: `-lang ru,en` tries Russian first, then English.
 Manually created tracks are always preferred over auto-generated ones for the
@@ -163,7 +164,7 @@ ytils comments <id|url> [flags]
 | `-lang`         | —        | Language code for the `hl` parameter (e.g. `en`, `ru`).               |
 | `-limit`        | `0`      | Stop after N comments (`0` = unlimited).                             |
 | `-sleep`        | `0`      | Seconds to wait between continuation pages (politeness).             |
-| `-o`            | *stdout* | Write output to a file.                                              |
+| `-o`            | *auto*   | Write output to this file instead of auto-saving (see [Default output location](#default-output-location)). |
 | `-concurrency`  | `2`      | Reply subtrees to fetch in parallel (`1` = strictly sequential, max `2`). |
 | `-full`         | `false`  | Include every field on every line — see [Compact output by default](#compact-output-by-default) below. |
 
@@ -244,6 +245,26 @@ sense together with a pool of proxies.
 > a small `-limit` may be spent entirely inside the first thread. Reply fetching is
 > bounded by the remaining budget, so this costs requests rather than time, but a
 > few more comments may be downloaded than are printed.
+
+---
+
+## Default output location
+
+Without `-o`, both commands **auto-save** their result to a file instead of
+printing it to stdout, and print only the absolute path of that file:
+
+```
+~/.ytils/data/<videoID>-transcript-<YYYYMMDD>-<HHMM>.json    (or .jsonl with -jsonl)
+~/.ytils/data/<videoID>-comments-<YYYYMMDD>-<HHMM>.jsonl
+```
+
+(`%USERPROFILE%\.ytils\data\...` on Windows.) The directory is flat — no
+subfolders per video or per command — and is created on first use. This
+keeps large transcripts/comment dumps off stdout (and out of an agent's
+context) by default; read the printed path to get at the content.
+
+`-o <path>` bypasses all of this and behaves exactly as before: the result is
+written to `<path>` and nothing is printed.
 
 ---
 
@@ -548,8 +569,8 @@ go vet ./...               # static checks
 gofmt -l .                 # formatting (should print nothing)
 ```
 
-Coverage is roughly 92% for `internal/youtube`, 98% for `internal/transcript` and
-91% for `internal/comments`.
+Coverage is roughly 92% for `internal/youtube`, 98% for `internal/transcript`,
+92% for `internal/comments`, and 82% for `internal/storage`.
 
 Pure logic: `SearchDict` ordering and first-match selection, the `OMap` decoder and
 its nil-safe accessors, `ParseVideoID`, the timedtext XML parser (entity decoding,
