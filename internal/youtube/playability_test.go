@@ -63,8 +63,8 @@ func TestAssertPlayabilityCollectsSubreasons(t *testing.T) {
 		t.Fatalf("code = %q, expected %q", code, ErrVideoUnplayable)
 	}
 
-	var e *Error
-	if !errors.As(err, &e) {
+	e, ok := errors.AsType[*Error](err)
+	if !ok {
 		t.Fatal("expected an *Error")
 	}
 	for _, want := range []string{"Video unavailable", "This video is private.", "Ask the owner for access."} {

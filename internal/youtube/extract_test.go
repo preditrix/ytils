@@ -74,16 +74,14 @@ func TestExtractYtcfgMalformedJSON(t *testing.T) {
 	if codeOf(err) != ErrDataUnparsable {
 		t.Fatalf("code = %v, expected %v", codeOf(err), ErrDataUnparsable)
 	}
-	var e *Error
-	if errors.As(err, &e) && e.Err == nil {
+	if e, ok := errors.AsType[*Error](err); ok && e.Err == nil {
 		t.Error("expected the JSON error to be wrapped as the cause")
 	}
 }
 
 // codeOf extracts the ErrorCode from an error (or "" if it is not an *Error).
 func codeOf(err error) ErrorCode {
-	var e *Error
-	if errors.As(err, &e) {
+	if e, ok := errors.AsType[*Error](err); ok {
 		return e.Code
 	}
 	return ""

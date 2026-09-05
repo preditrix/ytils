@@ -58,9 +58,7 @@ func ParseVideoID(input string) (string, bool) {
 // matchFromPath extracts the first path segment and validates it as a video ID.
 func matchFromPath(path string) (string, bool) {
 	seg := strings.Trim(path, "/")
-	if i := strings.IndexByte(seg, '/'); i >= 0 {
-		seg = seg[:i]
-	}
+	seg, _, _ = strings.Cut(seg, "/")
 	if videoIDRe.MatchString(seg) {
 		return seg, true
 	}

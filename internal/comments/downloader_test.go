@@ -208,7 +208,7 @@ func runDownloadWithEmit(t *testing.T, stub *stubFetcher, opts Options, hook fun
 	d := &Downloader{client: stub}
 
 	var cids []string
-	err := d.Download(context.Background(), "vid", opts, func(c Comment) error {
+	err := d.Download(t.Context(), "vid", opts, func(c Comment) error {
 		cids = append(cids, c.Cid)
 		if hook != nil {
 			return hook(len(cids), c)
@@ -532,8 +532,8 @@ func TestDownloadInvalidSortBy(t *testing.T) {
 			if err == nil {
 				t.Fatalf("SortBy %d accepted, expected an error", sortBy)
 			}
-			var e *youtube.Error
-			if !errors.As(err, &e) || e.Code != youtube.ErrDataUnparsable {
+			e, ok := errors.AsType[*youtube.Error](err)
+			if !ok || e.Code != youtube.ErrDataUnparsable {
 				t.Errorf("err = %v, expected code %v", err, youtube.ErrDataUnparsable)
 			}
 		})
@@ -547,8 +547,8 @@ func TestDownloadServerError(t *testing.T) {
 		`"error":{"externalErrorMessage":"backend unavailable"}}`
 
 	_, err := runDownload(t, stub, Options{SortBy: SortByRecent})
-	var e *youtube.Error
-	if !errors.As(err, &e) || e.Code != youtube.ErrRequestFailed {
+	e, ok := errors.AsType[*youtube.Error](err)
+	if !ok || e.Code != youtube.ErrRequestFailed {
 		t.Fatalf("err = %v, expected code %v", err, youtube.ErrRequestFailed)
 	}
 	if !strings.Contains(err.Error(), "backend unavailable") {
@@ -603,8 +603,8 @@ func TestDownloadReplyFailureReportedAfterPartialOutput(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected the subtree failure to propagate")
 	}
-	var e *youtube.Error
-	if !errors.As(err, &e) || e.Code != youtube.ErrRequestFailed {
+	e, ok := errors.AsType[*youtube.Error](err)
+	if !ok || e.Code != youtube.ErrRequestFailed {
 		t.Errorf("err = %v, expected code %v", err, youtube.ErrRequestFailed)
 	}
 	want := []string{"C1", "C1.a", "C1.b"} // first reply page survived, then the failure
@@ -639,8 +639,8 @@ func TestDownloadPropagatesBlockedError(t *testing.T) {
 	}
 
 	_, err := runDownload(t, stub, Options{SortBy: SortByRecent})
-	var e *youtube.Error
-	if !errors.As(err, &e) || e.Code != youtube.ErrIPBlocked {
+	e, ok := errors.AsType[*youtube.Error](err)
+	if !ok || e.Code != youtube.ErrIPBlocked {
 		t.Fatalf("err = %v, expected code %v", err, youtube.ErrIPBlocked)
 	}
 }
@@ -649,8 +649,8 @@ func TestDownloadCaptchaPageReportsBlocked(t *testing.T) {
 	stub := &stubFetcher{html: `<html><div class="g-recaptcha"></div></html>`}
 
 	_, err := runDownload(t, stub, Options{SortBy: SortByRecent})
-	var e *youtube.Error
-	if !errors.As(err, &e) || e.Code != youtube.ErrIPBlocked {
+	e, ok := errors.AsType[*youtube.Error](err)
+	if !ok || e.Code != youtube.ErrIPBlocked {
 		t.Fatalf("err = %v, expected code %v", err, youtube.ErrIPBlocked)
 	}
 }
@@ -662,8 +662,8 @@ func TestDownloadIncompleteYtcfg(t *testing.T) {
 	}
 
 	_, err := runDownload(t, stub, Options{SortBy: SortByRecent})
-	var e *youtube.Error
-	if !errors.As(err, &e) || e.Code != youtube.ErrDataUnparsable {
+	e, ok := errors.AsType[*youtube.Error](err)
+	if !ok || e.Code != youtube.ErrDataUnparsable {
 		t.Fatalf("err = %v, expected code %v", err, youtube.ErrDataUnparsable)
 	}
 }
@@ -720,7 +720,7 @@ func TestDownloadLanguageOverride(t *testing.T) {
 	}
 	d.client = probe
 
-	if err := d.Download(context.Background(), "vid",
+	if err := d.Download(t.Context(), "vid",
 		Options{SortBy: SortByRecent, Language: "ru"}, func(Comment) error { return nil }); err != nil {
 		t.Fatalf("Download: %v", err)
 	}

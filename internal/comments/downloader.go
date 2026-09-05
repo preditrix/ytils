@@ -232,7 +232,6 @@ func (r *run) emitGrouped(ctx context.Context, threads []thread, out *emitter) e
 	// its caller once `workers` walks are active, which is what paces this loop.
 	go func() {
 		for i := range threads {
-			i := i
 			g.Go(func() error {
 				var res result
 				if threads[i].replyTok != nil {

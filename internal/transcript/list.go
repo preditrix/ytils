@@ -1,7 +1,8 @@
 package transcript
 
 import (
-	"sort"
+	"cmp"
+	"slices"
 	"strings"
 
 	"ytils/internal/youtube"
@@ -57,7 +58,7 @@ func sortedTracks(m map[string]*Track) []*Track {
 	for _, t := range m {
 		out = append(out, t)
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].LanguageCode < out[j].LanguageCode })
+	slices.SortFunc(out, func(a, b *Track) int { return cmp.Compare(a.LanguageCode, b.LanguageCode) })
 	return out
 }
 

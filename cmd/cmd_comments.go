@@ -86,9 +86,9 @@ type commentView struct {
 	Channel    string  `json:"channel"`
 	Votes      string  `json:"votes,omitempty"`
 	Replies    string  `json:"replies,omitempty"`
-	Heart      bool    `json:"heart,omitempty"`
-	Reply      bool    `json:"reply,omitempty"`
-	TimeParsed float64 `json:"time_parsed,omitempty"`
+	Heart      bool    `json:"heart,omitzero"`
+	Reply      bool    `json:"reply,omitzero"`
+	TimeParsed float64 `json:"time_parsed,omitzero"`
 	Paid       string  `json:"paid,omitempty"`
 }
 

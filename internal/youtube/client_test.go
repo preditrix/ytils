@@ -65,7 +65,7 @@ func TestExhausted429MapsToIPBlocked(t *testing.T) {
 	c := fastClient(t)
 	c.maxRetries = 2
 
-	_, err := c.Get(context.Background(), srv.URL, "vid")
+	_, err := c.Get(t.Context(), srv.URL, "vid")
 	if code := codeOf(err); code != ErrIPBlocked {
 		t.Fatalf("Get: code = %v (%v), expected %v", code, err, ErrIPBlocked)
 	}
@@ -85,7 +85,7 @@ func TestExhausted429MapsToIPBlockedOnPostJSON(t *testing.T) {
 	c := fastClient(t)
 	c.maxRetries = 1
 
-	_, err := c.PostJSON(context.Background(), srv.URL, map[string]any{"a": 1}, "vid")
+	_, err := c.PostJSON(t.Context(), srv.URL, map[string]any{"a": 1}, "vid")
 	if code := codeOf(err); code != ErrIPBlocked {
 		t.Fatalf("code = %v (%v), expected %v", code, err, ErrIPBlocked)
 	}
@@ -106,7 +106,7 @@ func TestRetryRecoversFrom429(t *testing.T) {
 	defer srv.Close()
 
 	c := fastClient(t)
-	status, body, err := c.PostRaw(context.Background(), srv.URL,
+	status, body, err := c.PostRaw(t.Context(), srv.URL,
 		map[string]any{"continuation": "token-42"}, "vid")
 	if err != nil {
 		t.Fatalf("PostRaw: %v", err)
@@ -149,7 +149,7 @@ func TestRetryAfterIsHonoured(t *testing.T) {
 	c.maxRetryWait = 2 * time.Second // keep 1s under the ceiling so it is waited out
 
 	start := time.Now()
-	if _, err := c.Get(context.Background(), srv.URL, "vid"); err != nil {
+	if _, err := c.Get(t.Context(), srv.URL, "vid"); err != nil {
 		t.Fatalf("Get: %v", err)
 	}
 	if elapsed := time.Since(start); elapsed < time.Second {
@@ -170,7 +170,7 @@ func TestRetryAfterBeyondCeilingIsTreatedAsBlock(t *testing.T) {
 
 	c := fastClient(t)
 
-	_, err := c.Get(context.Background(), srv.URL, "vid")
+	_, err := c.Get(t.Context(), srv.URL, "vid")
 	if code := codeOf(err); code != ErrIPBlocked {
 		t.Fatalf("code = %v (%v), expected %v", code, err, ErrIPBlocked)
 	}
@@ -224,14 +224,14 @@ func TestBackoffGrowsAndStaysJittered(t *testing.T) {
 	c.retryWait = base
 	c.maxRetryWait = ceiling
 
-	for attempt := 0; attempt < 6; attempt++ {
+	for attempt := range 6 {
 		want := base << attempt
 		if want > ceiling {
 			want = ceiling
 		}
 
 		seen := map[time.Duration]bool{}
-		for i := 0; i < 64; i++ {
+		for range 64 {
 			d := c.backoff(attempt)
 			if d < want/2 || d > want {
 				t.Fatalf("backoff(%d) = %v, expected within [%v, %v]", attempt, d, want/2, want)
@@ -272,7 +272,7 @@ func TestOversizedBodyFailsLoudly(t *testing.T) {
 	defer srv.Close()
 
 	c := fastClient(t)
-	_, err := c.Get(context.Background(), srv.URL, "vid")
+	_, err := c.Get(t.Context(), srv.URL, "vid")
 	if err == nil {
 		t.Fatal("expected an error for an oversized body")
 	}
@@ -291,7 +291,7 @@ func TestBodyAtLimitIsAccepted(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	body, err := fastClient(t).Get(context.Background(), srv.URL, "vid")
+	body, err := fastClient(t).Get(t.Context(), srv.URL, "vid")
 	if err != nil {
 		t.Fatalf("Get: %v", err)
 	}
@@ -321,7 +321,7 @@ func TestGetStatusMapping(t *testing.T) {
 			}))
 			defer srv.Close()
 
-			_, err := fastClient(t).Get(context.Background(), srv.URL, "vid")
+			_, err := fastClient(t).Get(t.Context(), srv.URL, "vid")
 			if code := codeOf(err); code != tt.want {
 				t.Errorf("code = %q, expected %q", code, tt.want)
 			}
@@ -339,7 +339,7 @@ func TestPostRawReturnsRawStatus(t *testing.T) {
 			}))
 			defer srv.Close()
 
-			got, _, err := fastClient(t).PostRaw(context.Background(), srv.URL, map[string]any{}, "vid")
+			got, _, err := fastClient(t).PostRaw(t.Context(), srv.URL, map[string]any{}, "vid")
 			if err != nil {
 				t.Fatalf("PostRaw: %v", err)
 			}
@@ -357,7 +357,7 @@ func TestPostJSONDecodesAndReportsBadJSON(t *testing.T) {
 		}))
 		defer srv.Close()
 
-		data, err := fastClient(t).PostJSON(context.Background(), srv.URL, map[string]any{}, "vid")
+		data, err := fastClient(t).PostJSON(t.Context(), srv.URL, map[string]any{}, "vid")
 		if err != nil {
 			t.Fatalf("PostJSON: %v", err)
 		}
@@ -372,7 +372,7 @@ func TestPostJSONDecodesAndReportsBadJSON(t *testing.T) {
 		}))
 		defer srv.Close()
 
-		_, err := fastClient(t).PostJSON(context.Background(), srv.URL, map[string]any{}, "vid")
+		_, err := fastClient(t).PostJSON(t.Context(), srv.URL, map[string]any{}, "vid")
 		if code := codeOf(err); code != ErrDataUnparsable {
 			t.Errorf("code = %v, expected %v", code, ErrDataUnparsable)
 		}
@@ -380,7 +380,7 @@ func TestPostJSONDecodesAndReportsBadJSON(t *testing.T) {
 }
 
 func TestPostRawRejectsUnmarshalableBody(t *testing.T) {
-	_, _, err := fastClient(t).PostRaw(context.Background(), "https://example.invalid",
+	_, _, err := fastClient(t).PostRaw(t.Context(), "https://example.invalid",
 		map[string]any{"ch": make(chan int)}, "vid")
 	if code := codeOf(err); code != ErrRequestFailed {
 		t.Errorf("code = %v, expected %v", code, ErrRequestFailed)
@@ -405,7 +405,7 @@ func TestRequestHeaders(t *testing.T) {
 	defer srv.Close()
 
 	c := fastClient(t)
-	if _, err := c.Get(context.Background(), srv.URL, "vid"); err != nil {
+	if _, err := c.Get(t.Context(), srv.URL, "vid"); err != nil {
 		t.Fatalf("Get: %v", err)
 	}
 	mu.Lock()
@@ -418,7 +418,7 @@ func TestRequestHeaders(t *testing.T) {
 		t.Errorf("Accept-Language = %q, expected en-US", gotAL)
 	}
 
-	if _, _, err := c.PostRaw(context.Background(), srv.URL, map[string]any{}, "vid"); err != nil {
+	if _, _, err := c.PostRaw(t.Context(), srv.URL, map[string]any{}, "vid"); err != nil {
 		t.Fatalf("PostRaw: %v", err)
 	}
 	mu.Lock()
@@ -454,7 +454,7 @@ func TestGetWatchHTMLHandlesConsent(t *testing.T) {
 	defer srv.Close()
 
 	c := fastClient(t)
-	html, err := c.getWatchHTMLAt(context.Background(), srv.URL, "vid")
+	html, err := c.getWatchHTMLAt(t.Context(), srv.URL, "vid")
 	if err != nil {
 		t.Fatalf("watch html: %v", err)
 	}
@@ -487,7 +487,7 @@ func TestGetWatchHTMLConsentLoop(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	_, err := fastClient(t).getWatchHTMLAt(context.Background(), srv.URL, "vid")
+	_, err := fastClient(t).getWatchHTMLAt(t.Context(), srv.URL, "vid")
 	if code := codeOf(err); code != ErrConsentFailed {
 		t.Fatalf("code = %v (%v), expected %v", code, err, ErrConsentFailed)
 	}
@@ -540,20 +540,18 @@ func TestClientConcurrentUse(t *testing.T) {
 	c := fastClient(t)
 
 	var wg sync.WaitGroup
-	for i := 0; i < 16; i++ {
-		wg.Add(1)
-		go func(i int) {
-			defer wg.Done()
+	for i := range 16 {
+		wg.Go(func() {
 			var err error
 			if i%2 == 0 {
-				_, err = c.Get(context.Background(), srv.URL, "vid")
+				_, err = c.Get(t.Context(), srv.URL, "vid")
 			} else {
-				_, _, err = c.PostRaw(context.Background(), srv.URL, map[string]any{"i": i}, "vid")
+				_, _, err = c.PostRaw(t.Context(), srv.URL, map[string]any{"i": i}, "vid")
 			}
 			if err != nil {
 				t.Errorf("request %d: %v", i, err)
 			}
-		}(i)
+		})
 	}
 	wg.Wait()
 }

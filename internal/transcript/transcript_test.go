@@ -1,7 +1,6 @@
 package transcript
 
 import (
-	"context"
 	"errors"
 	"testing"
 
@@ -15,9 +14,9 @@ func TestFetchPoTokenGuard(t *testing.T) {
 		baseURL: "https://x/api?v=en&exp=xpe",
 		client:  nil, // must not be used: the guard fires first
 	}
-	_, err := tr.Fetch(context.Background(), false)
-	var e *youtube.Error
-	if !errors.As(err, &e) || e.Code != youtube.ErrPoTokenRequired {
+	_, err := tr.Fetch(t.Context(), false)
+	e, ok := errors.AsType[*youtube.Error](err)
+	if !ok || e.Code != youtube.ErrPoTokenRequired {
 		t.Errorf("code = %v, expected po_token_required", err)
 	}
 }

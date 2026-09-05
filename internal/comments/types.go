@@ -31,6 +31,6 @@ type Comment struct {
 	Photo      string  `json:"photo"`
 	Heart      bool    `json:"heart"`
 	Reply      bool    `json:"reply"`
-	TimeParsed float64 `json:"time_parsed,omitempty"`
+	TimeParsed float64 `json:"time_parsed,omitzero"`
 	Paid       string  `json:"paid,omitempty"`
 }

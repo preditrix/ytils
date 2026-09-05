@@ -74,7 +74,7 @@ func TestFetcherList(t *testing.T) {
 	}
 	f := &Fetcher{client: stub}
 
-	list, err := f.List(context.Background(), "vid")
+	list, err := f.List(t.Context(), "vid")
 	if err != nil {
 		t.Fatalf("List: %v", err)
 	}
@@ -170,9 +170,9 @@ func TestFetcherListErrors(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			f := &Fetcher{client: tt.stub}
-			_, err := f.List(context.Background(), "vid")
-			var e *youtube.Error
-			if !errors.As(err, &e) || e.Code != tt.want {
+			_, err := f.List(t.Context(), "vid")
+			e, ok := errors.AsType[*youtube.Error](err)
+			if !ok || e.Code != tt.want {
 				t.Errorf("err = %v, expected code %v", err, tt.want)
 			}
 		})
@@ -202,7 +202,7 @@ func TestFetchDownloadsAndParses(t *testing.T) {
 		client:       stub,
 	}
 
-	got, err := tr.Fetch(context.Background(), false)
+	got, err := tr.Fetch(t.Context(), false)
 	if err != nil {
 		t.Fatalf("Fetch: %v", err)
 	}
@@ -240,7 +240,7 @@ func TestFetchDropsFullyEmptyCues(t *testing.T) {
 	stub := &stubClient{bodies: map[string]string{trackURL: body}}
 	tr := &Track{VideoID: "vid", baseURL: trackURL, client: stub}
 
-	got, err := tr.Fetch(context.Background(), false)
+	got, err := tr.Fetch(t.Context(), false)
 	if err != nil {
 		t.Fatalf("Fetch: %v", err)
 	}
@@ -254,7 +254,7 @@ func TestFetchPreserveFormatting(t *testing.T) {
 	stub := &stubClient{bodies: map[string]string{trackURL: timedTextFixture}}
 	tr := &Track{VideoID: "vid", baseURL: trackURL, client: stub}
 
-	got, err := tr.Fetch(context.Background(), true)
+	got, err := tr.Fetch(t.Context(), true)
 	if err != nil {
 		t.Fatalf("Fetch: %v", err)
 	}
@@ -279,7 +279,7 @@ func TestFetchTranslatedTrackRequestsTlang(t *testing.T) {
 		t.Fatalf("Translate: %v", err)
 	}
 
-	got, err := ru.Fetch(context.Background(), false)
+	got, err := ru.Fetch(t.Context(), false)
 	if err != nil {
 		t.Fatalf("Fetch: %v", err)
 	}
@@ -296,9 +296,9 @@ func TestFetchErrors(t *testing.T) {
 		stub := &stubClient{getErr: youtube.NewError(youtube.ErrIPBlocked, "vid", "")}
 		tr := &Track{VideoID: "vid", baseURL: "https://x/api?v=en", client: stub}
 
-		_, err := tr.Fetch(context.Background(), false)
-		var e *youtube.Error
-		if !errors.As(err, &e) || e.Code != youtube.ErrIPBlocked {
+		_, err := tr.Fetch(t.Context(), false)
+		e, ok := errors.AsType[*youtube.Error](err)
+		if !ok || e.Code != youtube.ErrIPBlocked {
 			t.Errorf("err = %v, expected code %v", err, youtube.ErrIPBlocked)
 		}
 	})
@@ -308,9 +308,9 @@ func TestFetchErrors(t *testing.T) {
 		stub := &stubClient{bodies: map[string]string{trackURL: "this is not xml <<<"}}
 		tr := &Track{VideoID: "vid", baseURL: trackURL, client: stub}
 
-		_, err := tr.Fetch(context.Background(), false)
-		var e *youtube.Error
-		if !errors.As(err, &e) || e.Code != youtube.ErrDataUnparsable {
+		_, err := tr.Fetch(t.Context(), false)
+		e, ok := errors.AsType[*youtube.Error](err)
+		if !ok || e.Code != youtube.ErrDataUnparsable {
 			t.Errorf("err = %v, expected code %v", err, youtube.ErrDataUnparsable)
 		}
 	})
@@ -321,9 +321,9 @@ func TestFetchPoTokenGuardMakesNoRequest(t *testing.T) {
 	stub := &stubClient{}
 	tr := &Track{VideoID: "vid", baseURL: "https://x/api?v=en&exp=xpe", client: stub}
 
-	_, err := tr.Fetch(context.Background(), false)
-	var e *youtube.Error
-	if !errors.As(err, &e) || e.Code != youtube.ErrPoTokenRequired {
+	_, err := tr.Fetch(t.Context(), false)
+	e, ok := errors.AsType[*youtube.Error](err)
+	if !ok || e.Code != youtube.ErrPoTokenRequired {
 		t.Fatalf("err = %v, expected code %v", err, youtube.ErrPoTokenRequired)
 	}
 	if len(stub.gotURLs) != 0 {

@@ -71,8 +71,8 @@ func TestErrorUnwrap(t *testing.T) {
 func TestNewErrorIsExportedConstructor(t *testing.T) {
 	err := NewError(ErrAgeRestricted, "vid", "restricted")
 
-	var e *Error
-	if !errors.As(err, &e) {
+	e, ok := errors.AsType[*Error](err)
+	if !ok {
 		t.Fatalf("NewError did not produce an *Error: %T", err)
 	}
 	if e.Code != ErrAgeRestricted || e.VideoID != "vid" || e.Reason != "restricted" {
