@@ -51,7 +51,7 @@ func NewClient() *Client {
 	return &Client{
 		http:         &http.Client{Jar: jar, Timeout: 30 * time.Second},
 		ua:           defaultUserAgent,
-		maxRetries:   3,
+		maxRetries:   2,
 		retryWait:    defaultRetryWait,
 		maxRetryWait: defaultMaxRetryWait,
 	}

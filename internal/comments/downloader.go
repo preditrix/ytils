@@ -198,13 +198,7 @@ func (r *run) emitGrouped(ctx context.Context, threads []thread, out *emitter) e
 		return nil
 	}
 
-	workers := r.opts.Concurrency
-	if workers < 1 {
-		workers = 1
-	}
-	if workers > len(threads) {
-		workers = len(threads)
-	}
+	workers := min(max(r.opts.Concurrency, 1), len(threads))
 
 	// A context we control, rather than relying on errgroup's own cancellation:
 	// every Go call below always returns nil (see the comment inside), so
@@ -274,7 +268,7 @@ func (r *run) emitGrouped(ctx context.Context, threads []thread, out *emitter) e
 	}()
 
 	cancel()
-	g.Wait() // always nil (see above) — called to block until every walk has exited
+	_ = g.Wait() // always nil (see above) — called to block until every walk has exited
 	return err
 }
 

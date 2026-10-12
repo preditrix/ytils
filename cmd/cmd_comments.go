@@ -14,6 +14,8 @@ import (
 
 func runComments(args []string) error {
 	fs := flag.NewFlagSet("comments", flag.ExitOnError)
+
+	// all flags >>
 	sortFlag := fs.String("sort", "recent", "sort order: recent|popular (or 1|0)")
 	lang := fs.String("lang", "", "language code for hl (e.g. en, ru)")
 	limit := fs.Int("limit", 0, "stop after N comments (0 = all)")
@@ -23,7 +25,10 @@ func runComments(args []string) error {
 		"reply subtrees to fetch in parallel (1 = strictly sequential, max 2)")
 	full := fs.Bool("full", false,
 		"include every field on every line: the avatar photo, and zero/empty/false votes, replies, heart and reply (omitted by default)")
-	fs.Parse(args)
+
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
 
 	if fs.NArg() < 1 {
 		return errors.New("provide a video id or URL")

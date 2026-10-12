@@ -17,6 +17,7 @@ import (
 
 func runTranscript(args []string) error {
 	fs := flag.NewFlagSet("transcript", flag.ExitOnError)
+
 	langs := fs.String("lang", "en", "comma-separated priority list of language codes (e.g. ru,en)")
 	translate := fs.String("translate", "", "translate the chosen track to the given language (code)")
 	preserve := fs.Bool("preserve-formatting", false, "keep basic HTML formatting tags")
